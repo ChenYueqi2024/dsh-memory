@@ -3,30 +3,39 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>dsh-memory · 给 DeepSeek Harness 装上跨会话项目记忆</title>
+<title>dsh-memory · 换个会话，项目约定继续生效</title>
+<meta name="description" content="DeepSeek Harness 原生项目记忆插件。自动保存项目约定、跨会话召回、用户指定长期保留。安装教程、真实网页演示和可复核评测。">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="wrap">
 
-  <header>
-    <div class="logo-row">
-      <img class="logo-badge" src="assets/whale-guide.png" alt="项目原创非官方鲸鱼讲解员">
-      <div>
-        <h1>dsh-memory</h1>
-        <div class="subtitle">给 DeepSeek Harness 装上跨会话项目记忆 · 原生 Cordis 插件（MIT）</div>
-      </div>
+  <nav class="site-nav" aria-label="主导航">
+    <a class="brand" href="#">🐳 dsh-memory</a>
+    <div><a href="#install">开始使用</a><a href="#deliverables">看演示</a><a href="#evaluation">评测与限制</a><a href="https://github.com/ChenYueqi2024/dsh-memory">GitHub ↗</a></div>
+  </nav>
+  <header class="hero">
+    <div class="hero-copy">
+      <p class="hero-kicker">DEEPSEEK HARNESS 原生插件 · MIT</p>
+      <h1>换个会话，<br>项目约定继续生效</h1>
+      <p class="hero-description">不必每次都重讲“用 pnpm、提交写中文”。<br>dsh-memory 从对话保存约定，在同一项目的新会话中带回相关记忆。</p>
+      <div class="cta-row"><a class="btn primary" href="#install">安装 dsh-memory</a><a class="btn" href="#deliverables">观看真实操作 · 2:18</a></div>
+      <p class="hero-note">记忆可以查看、修正和删除。长期有效的约定，由你指定保留。</p>
     </div>
-    <div class="cta-row">
-      <a class="btn primary" href="https://github.com/ChenYueqi2024/dsh-memory">GitHub 仓库</a>
-      <a class="btn" href="#evaluation">真实评测</a>
-      <a class="btn" href="#deliverables">答辩材料</a>
-      <a class="btn" href="#install">快速开始</a>
-      <a class="btn" href="#commit">配套插件 dsh-commit</a>
-    </div>
+    <figure class="hero-art"><img src="assets/whale-guide.png" alt="捧着记忆芯片的蓝紫色小鲸鱼，项目原创非官方形象" width="400" height="400"><figcaption>项目原创形象，非 DeepSeek 官方角色</figcaption></figure>
   </header>
+  <aside class="release-note"><strong>v0.5.2</strong> 超长消息遵守正文上限，没有有效替代内容就保留旧记忆。<a href="evidence/reliability-v0.5.2.md">查看修复与验证 ↗</a></aside>
 
-  <p class="sec-desc"><strong>v0.5.1：修复热安装已有会话的记忆注入。</strong>以下正式对照评测来自 v0.4.1；新版网页操作录像与热安装回归分别展示，不混作新的准确率。</p>
+  <section id="everyday">
+    <p class="eyebrow">把反复说明的事，变成可管理的记录</p>
+    <h2>告诉它一次，也能随时改主意</h2>
+    <div class="use-cases">
+      <article><span>01 / 保存约定</span><h3>“这个项目统一用 pnpm。”</h3><p>明确要求记住并列出记录，确认内容和编号。</p></article>
+      <article><span>02 / 换个会话</span><h3>“依赖该怎么安装？”</h3><p>在相同工作区提问，让助手依据项目记忆回答并给出来源。</p></article>
+      <article><span>03 / 长期保留</span><h3>“这条约定长期有效。”</h3><p>用条目编号设置持久保留。取消后内容还在，恢复按时间衰减。</p></article>
+    </div>
+    <p class="sec-desc">以上为日常使用示例；保存与召回效果依赖模型和当前筛选结果，可通过记忆列表核对。</p>
+  </section>
 
   <section class="demo">
     <h2>从真实记录看跨上下文召回</h2>
@@ -62,7 +71,7 @@
       <div class="feature"><h3>相关性注入</h3><p>新会话按有效置信度 + 关键词重合度排序注入 Top-N，拒绝无脑全量灌上下文。</p></div>
       <div class="feature"><h3>用户指定持久记忆</h3><p>memory_pin 设置或取消持久保留。普通记忆半衰期为 fact 14 天、decision / convention 30 天、preference 45 天；持久记忆不参与时间衰减，仍可替代和删除。</p></div>
       <div class="feature"><h3>来源可解释</h3><p>每条记忆带条目编号与最近创建或强化日期；存储中保留初始会话编号，错了可用 memory_forget 删除。</p></div>
-      <div class="feature"><h3>冲突消解</h3><p>新事实先写入，旧事实再退役留档；待审批替代项整批获准后才退役旧规则。识别效果仍依赖模型。</p></div>
+      <div class="feature"><h3>冲突消解</h3><p>有有效替代内容时，先写新事实，再退役旧事实；待审批替代项整批获准后才退役旧规则。识别效果仍依赖模型。</p></div>
       <div class="feature"><h3>审批准入</h3><p>requireApproval 开启后，自动候选经 memory_approve 批准才注入；冲突旧事实在替代项批准后退役。审批工具可由模型调用。</p></div>
     </div>
   </section>
@@ -82,7 +91,7 @@
     </table></div>
     <p class="finding"><strong>多答对 9 次，增加 15 个百分点。</strong>全部来自 npm 改 pnpm、Node 18 改 22、周三发布改周五。恢复旧发布节奏时，静态组也答对。</p>
     <p class="finding"><strong>成本约为静态组的 5.73 倍 tokens。</strong>主实验包含历史抽取，未计人工维护时间，也未换算货币费用。全部 306 次请求共 89,057 tokens，含独立诊断 9,416 tokens。</p>
-    <p class="sec-desc">192 个实验单元全部完成；独立审批/删除诊断 12/12。当前 v0.5.1 / v0.2.2 插件回归测试 58 + 7，评测脚本自检另有 19 项；测试数量与模型作答数量分开统计。</p>
+    <p class="sec-desc">192 个实验单元全部完成；独立审批/删除诊断 12/12。当前 v0.5.2 / v0.2.2 插件回归测试 67 + 7，评测脚本自检另有 19 项；测试数量与模型作答数量分开统计。</p>
     <details open><summary>如何理解这些数字</summary>
       <ul>
         <li>仅限固定合成案例，60 次作答不是 60 个独立案例，没有独立留出集或显著性结论。</li>
@@ -120,38 +129,43 @@
 
   <section id="install">
     <h2>快速开始</h2>
-    <p class="sec-desc">当前公开安装版本：<a href="https://github.com/ChenYueqi2024/dsh-memory/releases/tag/v0.5.1">dsh-memory v0.5.1</a> / <a href="https://github.com/ChenYueqi2024/dsh-commit/releases/tag/v0.2.2">dsh-commit v0.2.2</a>。运行时基线 dsh 0.2.0-rc.2，使用安装者自己的模型配置。</p>
+    <p>准备好能正常聊天的 dsh 网页 profile，确保启动环境能找到 pnpm。插件复用你自己的模型配置，不附带 API Key。</p>
+    <ol class="install-steps">
+      <li><strong>安装并启用。</strong>下载 <a href="https://github.com/ChenYueqi2024/dsh-memory/releases/download/v0.5.2/dsh-memory-0.5.2.tgz">v0.5.2 安装包</a>。在 dsh 网页“插件 → 添加插件”填写包在宿主机器上的绝对路径，安装成功后启用。</li>
+      <li><strong>保存第一条规则。</strong>选择项目工作区，发送“记住：本项目统一使用 pnpm。请保存并列出记忆编号”，核对工具结果。</li>
+      <li><strong>在新会话验证。</strong>保持同一工作区和 profile，问“依据项目记忆，我们使用哪个包管理器？请附来源，不调用工具”，确认回答和编号。</li>
+      <li><strong>决定保留多久。</strong>发送“把编号为……的记录设为持久记忆”。之后可以查看、取消持久保留，或明确删除。</li>
+    </ol>
+    <p class="sec-desc">短消息可能未达到自动抽取门槛，示例中的显式保存可以立即提取。持久保留豁免时间衰减，仍受相关性和上下文容量限制。<a href="https://github.com/ChenYueqi2024/dsh-memory#readme">完整教程与故障排查 ↗</a></p>
+    <p class="sec-desc">当前公开安装版本：<a href="https://github.com/ChenYueqi2024/dsh-memory/releases/tag/v0.5.2">dsh-memory v0.5.2</a> / <a href="https://github.com/ChenYueqi2024/dsh-commit/releases/tag/v0.2.2">dsh-commit v0.2.2</a>。运行时基线 dsh 0.2.0-rc.2，使用安装者自己的模型配置。</p>
     <div class="term wide">
       <div class="term-bar"><i></i><i></i><i></i><span>bash</span></div>
       <pre>git clone https://github.com/ChenYueqi2024/dsh-memory && cd dsh-memory
-npm ci && npm test     # prepare 自动构建；58 个主插件测试，副插件另有 7 项
+npm ci && npm test     # prepare 自动构建；67 个主插件测试，副插件另有 7 项
 
 # 通过插件管理器装入你的 profile；prepare 自动生成入口
-dsh plugin --profile &lt;name&gt; add github:ChenYueqi2024/dsh-memory
+dsh plugin --profile &lt;name&gt; add "github:ChenYueqi2024/dsh-memory#v0.5.2"
 # 如 pnpm 拦截 prepare，仅放行错误中列出的精确包名和 Git 哈希。</pre>
     </div>
   </section>
 
   <section id="deliverables">
-    <h2>答辩材料与单人组分工</h2>
-    <p class="sec-desc">作者确认课题与范围、配置凭证并运行真实评测，负责最终提交与答辩。AI 完成源码研究、实现、测试、评测脚本、结果复核和材料生成。</p>
-    <div class="cta-row">
-      <a class="btn primary" href="downloads/dsh-memory-defense.pptx">12 页鲸鱼版 PPT（真实截图修订版）</a>
-      <a class="btn" href="downloads/dsh-memory-defense.pdf">答辩 PDF</a>
-      <a class="btn" href="downloads/speaker-notes.md">逐页口语化讲稿</a>
-      <a class="btn" href="downloads/defense-questions.md">30 个答辩问答</a>
-      <a class="btn" href="downloads/video-script.md">操作视频脚本与证据</a>
-      <a class="btn" href="downloads/dsh-memory-operations.mp4">网页操作视频（2 分 18 秒）</a>
-      <a class="btn" href="downloads/dsh-memory-operations.srt">操作视频字幕</a>
-      <a class="btn" href="downloads/team-contribution.md">单人组与 AI 分工</a>
-    </div>
-    <p class="sec-desc">答辩材料已补充设计解释和真实安装、召回、持久设置与取消截图；逐页讲稿同时写入 PPT 演讲者备注。功能版本仍为 v0.5.1，正式对照数据仍为 v0.4.1。<a href="https://github.com/ChenYueqi2024/dsh-memory/releases/download/v0.5.1/course-submission-v0.5.1.zip">下载最终提交包（答辩修订版）</a></p>
+    <h2>从安装到使用，看一次真实操作</h2>
+    <p class="sec-desc">以下 138 秒录像来自 v0.5.1，包含安装、保存、长期保留与跨会话召回。v0.5.2 的输入边界和冲突保护另有回归验证；本轮没有重新测量模型准确率或 token 节省率。</p>
+    <div class="cta-row"><a class="btn" href="downloads/dsh-memory-operations.mp4">下载操作演示</a><a class="btn" href="downloads/dsh-memory-operations.srt">字幕</a><a class="btn" href="evidence/reliability-v0.5.2.md">新版验证说明</a></div>
     <h3 class="video-title">v0.5.1 网页实录：安装、长期记忆与跨会话召回</h3>
     <video controls preload="metadata" playsinline poster="downloads/operations-poster.png" src="downloads/dsh-memory-operations.mp4" aria-label="真实 dsh 网页操作，右侧动态鲸鱼配合讲解"></video>
     <p class="sec-desc">从未安装插件开始，在真实 dsh 网页安装并启用 v0.5.1 本地构建包，依次保存约定、memory_pin 设置长期记忆、memory_list 查看、新会话无工具召回、取消长期保留。右侧动态小鲸鱼、中文神经合成配音和字幕辅助讲解；网页回答与工具结果保留原样，等待有剪辑。</p>
     <p class="sec-desc">录制前已准备 dsh、pnpm 和模型凭证；这次演示本地包安装，默认自动抽取保持启用。记录 #748a4179 从普通变持久再变普通，取消不是删除。Agent 响应用量 102,491 tokens，不含全部辅助请求、不是完整账单，不计入 306 次正式评测。</p>
     <p><a href="evidence/web-demo-review.md">网页录制与验证说明</a> · <a href="evidence/web-demo-verification.json">真实会话与存储核验</a></p>
-    <p class="sec-desc">历史扩展材料：<a href="downloads/dsh-memory-intro-video.mp4">评测讲解完整片（4 分 24 秒）</a> · <a href="downloads/dsh-memory-intro-video.srt">旧版字幕</a>。v0.5.1 Release 与本页同步提供最新答辩材料，操作视频沿用最新版。</p>
+    <p class="sec-desc">历史扩展材料：<a href="downloads/dsh-memory-intro-video.mp4">评测讲解完整片（4 分 24 秒）</a> · <a href="downloads/dsh-memory-intro-video.srt">旧版字幕</a>。这些均为历史素材，不是本人出镜的完整汇报。</p>
+  </section>
+
+  <section id="course">
+    <h2>课程工程与 AI 协同</h2>
+    <p class="sec-desc">这是单人组的 Harness 插件研究与开发项目。作者确认选题、范围及设计取舍，配置凭证并运行真实评测，负责理解实现与最终汇报；AI 编程助手协助研究、实现、测试及材料制作。</p>
+    <p class="sec-desc">课程最新提交方式为 GitHub 链接和本人讲解 PPT 的完整汇报视频。该完整视频待本人录制，网页中的短演示不能替代。新版汇报材料保留在本地。</p>
+    <details><summary>历史课程材料（v0.5.1，非当前录制稿）</summary><p class="sec-desc">以下保留当时发布快照。旧 PPT 为12页，与当前本地15页录制稿不同。</p><div class="cta-row"><a class="btn" href="downloads/dsh-memory-defense.pptx">旧12页PPT</a><a class="btn" href="downloads/dsh-memory-defense.pdf">旧PDF</a><a class="btn" href="downloads/speaker-notes.md">旧讲稿</a><a class="btn" href="downloads/defense-questions.md">旧问答</a><a class="btn" href="downloads/team-contribution.md">当时分工记录</a></div></details>
   </section>
 
   <section id="commit">
@@ -168,7 +182,7 @@ chore(license): 添加 MIT 许可证</pre>
 
   <footer>
     厦门大学《学科实践三 —— A+ 协同编程·项目实战》期末工程 · 单人组 · AI 协同开发<br>
-    基于 <a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness (dsh) 0.2.0-rc.2</a> · MIT License · v0.5.1 热安装修复 / v0.4.1 历史评测
+    基于 <a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness (dsh) 0.2.0-rc.2</a> · MIT License · v0.5.2 边界修复 / v0.5.1 操作演示 / v0.4.1 历史评测
   </footer>
 </div>
 </body>

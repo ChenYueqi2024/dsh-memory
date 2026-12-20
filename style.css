@@ -58,6 +58,40 @@ details li { margin:8px 0; }
 video { display:block; width:100%; aspect-ratio:16/9; background:var(--panel); border-radius:12px; }
 a:focus-visible, summary:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 
+.site-nav { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:24px 0; border-bottom:1px solid #22263a; }
+.site-nav .brand { color:var(--text); font-weight:700; }
+.site-nav > div { display:flex; flex-wrap:wrap; gap:22px; font-size:14px; }
+.hero { display:grid; grid-template-columns:1.6fr 1fr; gap:24px; align-items:center; padding:64px 0 48px; }
+.hero h1 { font-size:clamp(36px,4.4vw,58px); line-height:1.25; letter-spacing:-.035em; margin:18px 0 22px; }
+.hero-kicker { color:var(--accent); font-size:13px; letter-spacing:.1em; }
+.hero-description { font-size:17px; color:#bec2d4; margin-bottom:28px; }
+.hero-note { font-size:13px; color:var(--muted); margin-top:18px; }
+.hero-art { margin:0; text-align:center; }
+.hero-art img { width:100%; height:auto; max-width:360px; filter:drop-shadow(0 20px 40px #4c39852c); }
+.hero-art figcaption { font-size:11px; color:var(--muted); }
+.release-note { border-left:3px solid var(--accent); background:#142423; padding:15px 20px; color:#c4d9d5; font-size:14px; }
+.release-note strong { color:var(--accent); margin-right:12px; }
+.release-note a { display:inline-block; margin-left:8px; }
+.use-cases { display:grid; grid-template-columns:repeat(3,1fr); gap:28px; margin:30px 0 20px; }
+.use-cases article { border-top:1px solid #34394d; padding-top:18px; }
+.use-cases span { color:var(--accent); font-size:12px; }
+.use-cases h3 { font-size:18px; margin:10px 0; }
+.use-cases p { color:var(--muted); font-size:14px; }
+.install-steps { padding-left:24px; margin:22px 0; }
+.install-steps li { padding:8px 0 8px 8px; color:#bec2d4; }
+.install-steps strong { color:var(--text); }
+.btn:hover { background:#2c3046; }
+.btn.primary:hover { background:#7362df; }
+@media (max-width:640px) {
+  .site-nav { align-items:flex-start; flex-direction:column; gap:12px; }
+  .site-nav > div { gap:14px; font-size:13px; }
+  .hero { grid-template-columns:1fr; padding:36px 0; gap:12px; }
+  .hero-art img { max-width:210px; }
+  .hero-description { font-size:15px; }
+  .use-cases { grid-template-columns:1fr; gap:18px; }
+  .arch-row { overflow-wrap:anywhere; }
+}
+
 @media (max-width: 860px) {
   .demo-grid, .features { grid-template-columns: 1fr; }
   .logo-row { align-items:flex-start; }
