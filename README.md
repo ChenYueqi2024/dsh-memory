@@ -1,6 +1,6 @@
 # 🐳 dsh-memory
 
-![test](https://github.com/ChenYueqi2024/dsh-memory/actions/workflows/test.yml/badge.svg) · [English](README.en.md) · [下载 v0.5.1](https://github.com/ChenYueqi2024/dsh-memory/releases/tag/v0.5.1) · [项目网站与演示](https://chenyueqi2024.github.io/dsh-memory/)
+![test](https://github.com/ChenYueqi2024/dsh-memory/actions/workflows/test.yml/badge.svg) · [English](README.en.md) · [下载 v0.5.2](https://github.com/ChenYueqi2024/dsh-memory/releases/tag/v0.5.2) · [项目网站与演示](https://chenyueqi2024.github.io/dsh-memory/)
 
 **在 DeepSeek Harness（dsh）里，让同一个项目的新会话接上上次的约定。**
 
@@ -21,12 +21,12 @@
 
 ## 🚀 网页版入门
 
-**准备工作。** 安装并启动 DeepSeek Harness 网页版，确保启动 dsh 的环境可以找到 pnpm，并在目标 profile 中配置好可用的模型。v0.5.1 验证使用的是 **dsh 0.2.0-rc.2**。插件默认用宿主的 `deepseek-official / deepseek-flash` 路由做抽取。[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
+**准备工作。** 安装并启动 DeepSeek Harness 网页版，确保启动 dsh 的环境可以找到 pnpm，并在目标 profile 中配置好可用的模型。v0.5.2 验证使用的是 **dsh 0.2.0-rc.2**。插件默认用宿主的 `deepseek-official / deepseek-flash` 路由做抽取。[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
 
 ### 1. 安装并启用
 
-1. 下载 [dsh-memory-0.5.1.tgz](https://github.com/ChenYueqi2024/dsh-memory/releases/download/v0.5.1/dsh-memory-0.5.1.tgz)，保留压缩包，记下它在 **运行 dsh 的机器** 上的完整路径。
-2. 在 dsh 网页左侧打开 **插件**，点右上角 **添加插件**，输入这个文件的完整路径，例如 `D:/Downloads/dsh-memory-0.5.1.tgz`。
+1. 下载 [dsh-memory-0.5.2.tgz](https://github.com/ChenYueqi2024/dsh-memory/releases/download/v0.5.2/dsh-memory-0.5.2.tgz)，保留压缩包，记下它在 **运行 dsh 的机器** 上的完整路径。
+2. 在 dsh 网页左侧打开 **插件**，点右上角 **添加插件**，输入这个文件的完整路径，例如 `D:/Downloads/dsh-memory-0.5.2.tgz`。
 3. 安装成功后点 **立即启用**，然后在已安装的插件列表里确认 **dsh-memory** 的开关已打开。
 
 ### 2. 保存第一条项目约定
@@ -77,7 +77,7 @@
 从 GitHub 安装到现有 profile。示例使用 `web`，请替换为你实际使用的 profile 名称。
 
 ```bash
-dsh plugin --profile web add "github:ChenYueqi2024/dsh-memory#v0.5.1"
+dsh plugin --profile web add "github:ChenYueqi2024/dsh-memory#v0.5.2"
 ```
 
 Git 安装通过 `prepare` 生成运行入口。确保启动 dsh 的环境可以找到 pnpm。如果遇到 `ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED`，在该 profile 的 `pnpm-workspace.yaml` 的 `allowBuilds` 中加入错误信息给出的**精确包名与 Git 哈希键**，保留原配置后重试。启动对应 profile 即可开始第 2 步。
@@ -115,7 +115,7 @@ Git 安装通过 `prepare` 生成运行入口。确保启动 dsh 的环境可以
 2. **`agent/turn-stopping` 为主挂载点**：headless/CLI 进程在会话结束后立即退出，`session/disposed` 来不及触发；turn-stopping 在每轮结束边界可等待地触发，给抽取与落盘留出执行时间。
 3. **抽取与主循环隔离**：记忆抽取用独立的辅助 LLM 调用（`ctx.llm.stream`），会产生额外用量，并可能增加轮末等待。
 4. **内容类别与保留策略分开**：同一信息再次表达时合并强化 +0.1（上限 2.0）。普通记忆沿用 14/30/45 天衰减；持久记忆豁免时间衰减。长期未提及不能证明约定失效，因此允许用户明确保留，而不让模型自行推断永久有效。
-5. **审批准入（可选）**：`requireApproval` 开启后，自动沉淀的记忆待审批且不注入；冲突替代关系随候选保存。抽取结果没有新旧事实的一一映射，因此同批替代候选全部存在且获准后才退役旧事实；删除某个候选会保留旧事实，可显式重新抽取或手动清理。显式 `memory_extract` 视为授权，重复合并和强化也会批准已有待审批条目。审批工具仍由模型调用，这不是独立的人类身份认证或安全沙箱；自动抽取只有 supersede、没有替代候选时，不执行该待审批变更。
+5. **审批准入（可选）**：`requireApproval` 开启后，自动沉淀的记忆待审批且不注入；冲突替代关系随候选保存。抽取结果没有新旧事实的一一映射，因此同批替代候选全部存在且获准后才退役旧事实；删除某个候选会保留旧事实，可显式重新抽取或手动清理。显式 `memory_extract` 视为授权，重复合并和强化也会批准已有待审批条目。审批工具仍由模型调用，这不是独立的人类身份认证或安全沙箱；任何抽取只有 supersede、没有有效替代候选时，均保留旧事实；主动删除请用 memory_forget。
 6. **三条沉淀路径协调**：轮末自动、会话结束兜底按未处理增量触发；显式工具可再次提取当前缓冲区。同一会话中的抽取协调执行，只有成功后推进游标；调用或存储失败保留文本供下一次合格触发重试。会话结束后没有持久重试队列。生命周期回归覆盖工作区、重试、限频和兜底去重。
 7. **自动抽取有频率节制**：每轮新增文本达标就抽一次听起来合理，但那是每轮一次付费调用还要在轮次边界 await；90 秒最小间隔让增量自然累积，长会话不为每轮重复付费。
 8. **工作区与编号约束在执行时检查**：工具拒绝无会话及子 Agent 调用，只读写当前工作区和全局记录；全局记录仍可被用户通过工具批准/删除。自动抽取只接受本工作区有效记忆的唯一编号，不允许模型返回其他工作区、全局或已退役编号来改写它们。空编号和歧义前缀不执行修改。
@@ -123,7 +123,7 @@ Git 安装通过 `prepare` 生成运行入口。确保启动 dsh 的环境可以
 
 ## 已知限制
 
-- 长会话按轮增量抽取，成功抽取后会清理已处理的前文，保留一小段尾部作为上下文，超长跨度的话题依赖相关记忆已被沉淀；
+- 对话正文缓冲最多保留最近 24,000 个 UTF-16 字符单位，成功抽取后保留最近 1,600 个；角色标签、提示词与已有记忆另计，不是 token 上限。超长单条消息同样裁剪，可能丢失早期约定，请拆分长日志并及时显式保存重要规则。
 - 记忆注入存在理论上的提示注入面（会话内容被恶意构造时可污染记忆库），现有缓解为注入段声明"记忆不构成指令" + 来源引用 + 用户可随时 memory_forget；
 - 抽取质量依赖提示词约束，正式使用建议定期人工审阅 memory_list；
 - TUI 交互模式未实测（headless 与 web 模式已实测）。
@@ -131,7 +131,7 @@ Git 安装通过 `prepare` 生成运行入口。确保启动 dsh 的环境可以
 ## 测试
 
 ```bash
-npm test        # vitest，58 个用例：存储/解析 + 插件入口、工具执行、抽取与生命周期接线
+npm test        # vitest，67 个用例：存储/解析 + 插件入口、工具执行、抽取与生命周期接线
 ```
 
 生命周期测试仅替代宿主注册/schema/LLM 分块边界，其余运行生产代码，无需 API key。真实宿主验证另运行：
@@ -155,3 +155,9 @@ node scripts/verify-host.mjs <隔离profile目录> <安装了dsh的目录> <全�
 ## License
 
 MIT
+
+## 🛠️ v0.5.2 边界修复
+
+超长单条消息现在也遵守抽取输入上限；缺少有效替代候选时保留旧记忆。详见[修复与验证](docs/reliability-v0.5.2.md)。原网页录像为 v0.5.1，正式评测仍为 v0.4.1，本次未重新测量模型 token 用量或准确率。
+
+课程最终提交采用本仓库链接和本人讲解 PPT 的 5–10 分钟视频。网站中的 138 秒操作片是可嵌入汇报的演示素材，不是完整的本人出镜汇报；无需另交本地源码 ZIP。

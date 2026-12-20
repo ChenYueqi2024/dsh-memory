@@ -4,7 +4,7 @@
 
 **Cross-session project memory for [DeepSeek Harness (dsh)](https://github.com/deepseek-ai/deepseek-harness)** — a native Cordis plugin (MIT).
 
-Current version: **v0.5.1**. Hot installation now attaches memory injection to existing Agents, and unloading closes the storage domain for reactivation. See the [v0.5.1 release](https://github.com/ChenYueqi2024/dsh-memory/releases/tag/v0.5.1). The paid-model study belongs to **v0.4.1**; it does not evaluate this fix. See [hot-install validation](docs/hot-install-validation.md).
+Current version: **v0.5.2**. Hot installation now attaches memory injection to existing Agents, and unloading closes the storage domain for reactivation. See the [v0.5.2 release](https://github.com/ChenYueqi2024/dsh-memory/releases/tag/v0.5.2). The paid-model study belongs to **v0.4.1**; it does not evaluate this fix. See [hot-install validation](docs/hot-install-validation.md).
 
 On Monday, tell dsh that your project uses pnpm. On Friday, open a new chat in the same workspace and ask which package manager to use. A saved convention can carry over, and the memory ID lets you find the record. You can also save a test command or the team's preference for change notes.
 
@@ -19,9 +19,9 @@ On Monday, tell dsh that your project uses pnpm. On Friday, open a new chat in t
 
 ## 🚀 Quick start in the web app
 
-Start a DeepSeek Harness web profile with a working model route and make sure pnpm is on the PATH used by dsh. The v0.5.1 walkthrough was verified with **dsh 0.2.0-rc.2**.
+Start a DeepSeek Harness web profile with a working model route and make sure pnpm is on the PATH used by dsh. The v0.5.2 walkthrough was verified with **dsh 0.2.0-rc.2**.
 
-1. **Install.** Download [dsh-memory-0.5.1.tgz](https://github.com/ChenYueqi2024/dsh-memory/releases/download/v0.5.1/dsh-memory-0.5.1.tgz) to the machine running dsh. In the web app, open **Plugins**, choose **Add plugin**, and enter the absolute path to the archive.
+1. **Install.** Download [dsh-memory-0.5.2.tgz](https://github.com/ChenYueqi2024/dsh-memory/releases/download/v0.5.2/dsh-memory-0.5.2.tgz) to the machine running dsh. In the web app, open **Plugins**, choose **Add plugin**, and enter the absolute path to the archive.
 2. **Enable.** Enable dsh-memory after the installation completes, then select your project workspace.
 3. **Save.** Send “Save this project convention: we use pnpm to manage dependencies. Then list the saved record and its memory ID.” Confirm that the entry appears in the list.
 4. **Verify in a new chat.** Stay in the same workspace and profile. Ask “Which package manager does this project use? Answer using the project memory in your context, cite its memory ID, and do not call tools.” Check that the answer cites the saved entry.
@@ -30,7 +30,7 @@ Start a DeepSeek Harness web profile with a working model route and make sure pn
 For terminal installation into an existing profile, replace `web` with your profile name:
 
 ```bash
-dsh plugin --profile web add "github:ChenYueqi2024/dsh-memory#v0.5.1"
+dsh plugin --profile web add "github:ChenYueqi2024/dsh-memory#v0.5.2"
 ```
 
 More examples, troubleshooting, and configuration are available in the [Chinese README](README.md).
@@ -50,3 +50,7 @@ The [2026-11-14 full report](evaluation/reports/2026-11-14-full-evaluation.md) r
 ## License
 
 MIT
+
+## v0.5.2 reliability fixes
+
+Transcript text is capped at 24,000 UTF-16 code units, including a single oversized message; after successful extraction only the newest 1,600 remain. Role labels, prompt instructions, and existing memories are additional input, so this is not a token limit. Truncation can lose earlier context: split large logs and explicitly save important conventions. A supersede-only response, or one with no valid replacement, now keeps the old memory; explicit deletion uses memory_forget. See [validation](docs/reliability-v0.5.2.md). There are 67 plugin regression tests and 19 evaluator checks. The recorded web demo remains v0.5.1 and the controlled evaluation remains v0.4.1; no new paid-model accuracy or token-saving claim is made.

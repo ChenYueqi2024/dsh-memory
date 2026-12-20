@@ -46,13 +46,11 @@ export class TranscriptBuffer {
   constructor(private readonly maxChars = 24000) {}
 
   add(role: 'user' | 'assistant', text: string): void {
+    if (!text) return
     this.entries.push({ role, text })
     this.totalChars += text.length
     this.seenChars += text.length
-    while (this.totalChars > this.maxChars && this.entries.length > 2) {
-      const dropped = this.entries.shift()!
-      this.totalChars -= dropped.text.length
-    }
+    this.keepTail(this.maxChars)
   }
 
   /** Cumulative characters ever added (never decreases; drives delta-triggered extraction). */
@@ -60,11 +58,21 @@ export class TranscriptBuffer {
     return this.seenChars
   }
 
-  /** Drop oldest entries until only the trailing `chars` characters remain. */
+  /** Keep at most `chars` UTF-16 code units of message text, newest first. */
   keepTail(chars: number): void {
-    while (this.entries.length > 1 && this.totalChars > chars) {
-      const dropped = this.entries.shift()!
-      this.totalChars -= dropped.text.length
+    while (this.entries.length && this.totalChars > chars) {
+      const first = this.entries[0]
+      let remove = this.totalChars - chars
+      if (remove >= first.text.length) {
+        this.entries.shift()
+        this.totalChars -= first.text.length
+      } else {
+        // Do not retain the low half of a split emoji/surrogate pair.
+        const boundary = first.text.charCodeAt(remove)
+        if (boundary >= 0xdc00 && boundary <= 0xdfff) remove++
+        first.text = first.text.slice(remove)
+        this.totalChars -= remove
+      }
     }
   }
 

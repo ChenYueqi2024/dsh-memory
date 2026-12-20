@@ -366,9 +366,8 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       // Exclude old facts before dedupe, but retire them only after the new row
       // is persisted and approved. Pending replacements keep the old fact live.
       const newRows = await store.merge(extracted.new, { sessionId, workspace: ws, excludeIds: supersededIds, approved })
-      if (approved && extracted.new.length === 0) {
-        for (const id of supersededIds) await store.supersede(id, ws)
-      }
+      // A missing/invalid replacement must never erase the only known fact.
+      // Explicit deletion belongs to memory_forget; merge handles replacement.
       let reinforced = 0
       for (const id of resolveIds(extracted.reinforce)) {
         if (!supersededIds.includes(id) && await store.reinforce(id, ws, approved)) reinforced++

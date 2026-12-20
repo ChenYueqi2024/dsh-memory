@@ -66,6 +66,32 @@ async function harness(records: MemoryRecord[] = [], overrides: Partial<Config> 
 afterEach(() => vi.restoreAllMocks())
 
 describe('plugin lifecycle and tool boundaries', () => {
+  it.each([false, true])('keeps the old fact when no valid replacement is returned (invalid candidate: %s)', async invalid => {
+    const h = await harness([row('oldfact1', 'd:/a', { text: '项目统一使用 npm' })])
+    const a = h.agent()
+    h.replies.push({ new: invalid ? [{ kind: 'unknown', text: '项目改用 pnpm' }] : [], supersede: ['oldfact1'] })
+    await h.say(a)
+    await h.emit('agent/turn-stopping', { agent: a })
+    expect(h.rows.get('oldfact1')?.supersededAt).toBeUndefined()
+    await h.emit('agent/created', { agent: a })
+    expect(a.sections[0].text()).toContain('项目统一使用 npm')
+  })
+
+  it('bounds actual extraction requests for oversized messages and retained tails', async () => {
+    const h = await harness()
+    const a = h.agent()
+    await h.say(a, 'x'.repeat(100000) + '末尾约定：使用 pnpm')
+    await h.emit('agent/turn-stopping', { agent: a })
+    const first = h.requests[0].messages[0].content[0].text
+    expect(first.length).toBeLessThan(24100)
+    expect(first).toContain('末尾约定：使用 pnpm')
+    await h.say(a, '新增约定：使用中文')
+    await h.emit('agent/turn-stopping', { agent: a })
+    expect(h.requests[1].messages[0].content[0].text.length).toBeLessThan(1700)
+    await h.emit('session/disposed', a.session)
+    expect(h.requests).toHaveLength(2)
+  })
+
   it('backfills an empty agent created before hot installation with scoped memory', async () => {
     const h = await harness([row('local001', 'd:/a'), row('other001', 'd:/b'), row('global01'),
       row('pending1', 'd:/a', { approved: false }), row('retired1', 'd:/a', { supersededAt: new Date().toISOString() })], {}, [{}])
