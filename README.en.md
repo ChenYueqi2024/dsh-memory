@@ -4,7 +4,7 @@
 
 **Cross-session project memory for [DeepSeek Harness (dsh)](https://github.com/deepseek-ai/deepseek-harness)** — a native Cordis plugin (MIT).
 
-Current version: **v0.5.2**. Hot installation now attaches memory injection to existing Agents, and unloading closes the storage domain for reactivation. See the [v0.5.2 release](https://github.com/ChenYueqi2024/dsh-memory/releases/tag/v0.5.2). The paid-model study belongs to **v0.4.1**; it does not evaluate this fix. See [hot-install validation](docs/hot-install-validation.md).
+Current version: **v0.5.2**, with bounded transcript history and protection against retiring facts without valid replacements. It retains the v0.5.1 hot-install fix for existing Agents and storage cleanup on unload. See the [v0.5.2 release](https://github.com/ChenYueqi2024/dsh-memory/releases/tag/v0.5.2). The paid-model study belongs to **v0.4.1**; it does not evaluate these fixes. See [hot-install validation](docs/hot-install-validation.md).
 
 On Monday, tell dsh that your project uses pnpm. On Friday, open a new chat in the same workspace and ask which package manager to use. A saved convention can carry over, and the memory ID lets you find the record. You can also save a test command or the team's preference for change notes.
 
@@ -19,7 +19,7 @@ On Monday, tell dsh that your project uses pnpm. On Friday, open a new chat in t
 
 ## 🚀 Quick start in the web app
 
-Start a DeepSeek Harness web profile with a working model route and make sure pnpm is on the PATH used by dsh. The v0.5.2 walkthrough was verified with **dsh 0.2.0-rc.2**.
+Start a DeepSeek Harness web profile with a working model route and make sure pnpm is on the PATH used by dsh. The recorded v0.5.1 walkthrough and the v0.5.2 deterministic host checks use **dsh 0.2.0-rc.2**.
 
 1. **Install.** Download [dsh-memory-0.5.2.tgz](https://github.com/ChenYueqi2024/dsh-memory/releases/download/v0.5.2/dsh-memory-0.5.2.tgz) to the machine running dsh. In the web app, open **Plugins**, choose **Add plugin**, and enter the absolute path to the archive.
 2. **Enable.** Enable dsh-memory after the installation completes, then select your project workspace.
