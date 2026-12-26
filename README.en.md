@@ -19,7 +19,7 @@ On Monday, tell dsh that your project uses pnpm. On Friday, open a new chat in t
 
 ## 🚀 Quick start in the web app
 
-Start a DeepSeek Harness web profile with a working model route and make sure pnpm is on the PATH used by dsh. The recorded v0.5.1 walkthrough and the v0.5.2 deterministic host checks use **dsh 0.2.0-rc.2**.
+Start a DeepSeek Harness web profile with a working model route and make sure pnpm is on the PATH used by dsh. The v0.5.2 deterministic host checks use **dsh 0.2.0-rc.2**.
 
 1. **Install.** Download [dsh-memory-0.5.2.tgz](https://github.com/ChenYueqi2024/dsh-memory/releases/download/v0.5.2/dsh-memory-0.5.2.tgz) to the machine running dsh. In the web app, open **Plugins**, choose **Add plugin**, and enter the absolute path to the archive.
 2. **Enable.** Enable dsh-memory after the installation completes, then select your project workspace.
@@ -53,4 +53,4 @@ MIT
 
 ## v0.5.2 reliability fixes
 
-Transcript text is capped at 24,000 UTF-16 code units, including a single oversized message; after successful extraction only the newest 1,600 remain. Role labels, prompt instructions, and existing memories are additional input, so this is not a token limit. Truncation can lose earlier context: split large logs and explicitly save important conventions. A supersede-only response, or one with no valid replacement, now keeps the old memory; explicit deletion uses memory_forget. See [validation](docs/reliability-v0.5.2.md). There are 67 plugin regression tests and 19 evaluator checks. The recorded web demo remains v0.5.1 and the controlled evaluation remains v0.4.1; no new paid-model accuracy or token-saving claim is made.
+Transcript text is capped at 24,000 UTF-16 code units, including a single oversized message; after successful extraction only the newest 1,600 remain. Role labels, prompt instructions, and existing memories are additional input, so this is not a token limit. Truncation can lose earlier context: split large logs and explicitly save important conventions. A supersede-only response, or one with no valid replacement, now keeps the old memory; explicit deletion uses memory_forget. See [validation](docs/reliability-v0.5.2.md). There are 67 plugin regression tests and 19 evaluator checks. The controlled evaluation remains v0.4.1; no new paid-model accuracy or token-saving claim is made.
