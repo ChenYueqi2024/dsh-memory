@@ -17,7 +17,7 @@ import { defineDomain } from '@deepseek-ai/dsh-storage-domain'
 import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { z as zod } from 'zod'
-import { MemoryStore, formatMemorySection, type MemoryRecord } from './store.ts'
+import { MemoryStore, MIN_EFFECTIVE, formatMemorySection, overlap, tokenize, type MemoryRecord } from './store.ts'
 import type { ExistingMemory } from './extractor.ts'
 import { extractMemories, TranscriptBuffer } from './extractor.ts'
 
@@ -154,8 +154,8 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     // 增量触发：只处理自上次抽取以来新增的文本，避免每轮重复抽取
     const delta = buffer.seen - (lastSeen.get(sessionId) ?? 0)
     if (delta < config.extractMinChars || buffer.size() === 0) return
-    lastExtractAt.set(sessionId, Date.now())
-    await settle('turn-end', sessionId, buffer, workspaces.get(sessionId))
+    const result = await settle('turn-end', sessionId, buffer, workspaces.get(sessionId))
+    if (!result.error) lastExtractAt.set(sessionId, Date.now())
   })
 
   // ── 2. 注入：覆盖新 agent，以及热安装前已存在的空会话 ─────────────────
@@ -170,7 +170,8 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
           text: () => {
             if (!store) return ''
             const workspace = normalizeWorkspace(agent.session?.header?.cwd)
-            const memories = store.rankForInjection(config.injectMax, latestQuery.get(agent.session.id), workspace)
+            const query = agent.session?.id ? latestQuery.get(agent.session.id) : undefined
+            const memories = store.rankForInjection(config.injectMax, query, workspace)
             if (memories.length === 0) return ''
             for (const m of memories) store.markHit(m.id)
             const section = formatMemorySection(memories)
@@ -202,10 +203,20 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     async execute(_args, exec) {
       const workspace = toolWorkspace(exec)
       await ready
-      const memories = requireStore().scoped(workspace)
+      const s = requireStore()
+      const memories = s.scoped(workspace)
       return {
         count: memories.length,
-        lines: memories.map(m => `#${m.id.slice(0, 8)} [${m.kind}] ${m.text}（${m.pinned ? '持久保留' : '普通记忆'}，置信度 ${m.confidence.toFixed(2)}${m.workspace ? `，工作区 ${m.workspace}` : '，全局'}${m.supersededAt ? '，已被取代' : ''}${m.approved === false ? '，⏳待审批' : ''}）`),
+        lines: memories.map(m => {
+          const eff = s.effective(m)
+          const active = !m.supersededAt && m.approved !== false
+          const decayedNote = active && !m.pinned && eff < MIN_EFFECTIVE
+            ? `，已衰减暂停注入（有效 ${eff.toFixed(2)}）`
+            : active && !m.pinned && Math.abs(eff - m.confidence) >= 0.05
+              ? `，有效 ${eff.toFixed(2)}`
+              : ''
+          return `#${m.id.slice(0, 8)} [${m.kind}] ${m.text}（${m.pinned ? '持久保留' : '普通记忆'}，置信度 ${m.confidence.toFixed(2)}${decayedNote}${m.workspace ? `，工作区 ${m.workspace}` : '，全局'}${m.supersededAt ? '，已被取代' : ''}${m.approved === false ? '，⏳待审批' : ''}）`
+        }),
       }
     },
     presentCall: () => ({ card: 'generic', title: '列出项目记忆', kind: 'other', rawInput: {} }),
@@ -225,13 +236,21 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     async execute(args, exec) {
       const workspace = toolWorkspace(exec)
       await ready
-      const out = await requireStore().pin(args.id, args.pinned, workspace)
-      return {
-        updated: out !== undefined,
-        detail: !out ? '未找到唯一匹配的已批准、未退役记忆' : args.pinned
+      const s = requireStore()
+      const out = await s.pin(args.id, args.pinned, workspace)
+      let detail: string
+      if (out) {
+        detail = args.pinned
           ? `已设为持久保留：[${out.kind}] ${out.text}；仍受相关性与上下文容量限制，可更新或删除`
-          : `已取消持久保留：[${out.kind}] ${out.text}；按原时间恢复衰减，可能不再自动注入`,
+          : `已取消持久保留：[${out.kind}] ${out.text}；按原时间恢复衰减，可能不再自动注入`
+      } else {
+        const matches = s.matchByPrefix(args.id, workspace)
+        if (matches.length > 1) detail = `编号前缀匹配到 ${matches.length} 条记忆，请先用 memory_list 查看并提供更长的唯一编号`
+        else if (matches.length === 1 && matches[0].approved === false) detail = '该记忆尚待审批，请先用 memory_approve 批准后再设为持久保留'
+        else if (matches.length === 1 && matches[0].supersededAt) detail = '该记忆已被取代退役，无法设置持久保留'
+        else detail = '未找到唯一匹配的已批准、未退役记忆'
       }
+      return { updated: out !== undefined, detail }
     },
     presentCall: args => ({ card: 'generic', title: args.pinned ? '设置持久记忆' : '取消持久保留', kind: 'other', rawInput: args }),
   }))
@@ -249,8 +268,18 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     async execute(args, exec) {
       const workspace = toolWorkspace(exec)
       await ready
-      const out = await requireStore().approve(args.id, workspace)
-      return { approved: out !== undefined, detail: out ? `已批准：[${out.kind}] ${out.text}` : '未找到匹配的记忆' }
+      const s = requireStore()
+      const out = await s.approve(args.id, workspace)
+      let detail: string
+      if (out) {
+        detail = `已批准：[${out.kind}] ${out.text}`
+      } else {
+        const matches = s.matchByPrefix(args.id, workspace)
+        if (matches.length > 1) detail = `编号前缀匹配到 ${matches.length} 条记忆，请先用 memory_list 查看并提供更长的唯一编号`
+        else if (matches.length === 1 && matches[0].supersededAt) detail = '该记忆已被取代退役，无法批准'
+        else detail = '未找到匹配的记忆'
+      }
+      return { approved: out !== undefined, detail }
     },
     presentCall: args => ({ card: 'generic', title: '批准项目记忆', kind: 'other', rawInput: args }),
   }))
@@ -271,7 +300,20 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       await ready
       const s = requireStore()
       const removed = await s.forget(args.id, args.keyword, workspace)
-      return { deleted: removed !== undefined, detail: removed ? `已删除记忆：[${removed.kind}] ${removed.text}` : '未找到匹配的记忆' }
+      let detail: string
+      if (removed) {
+        detail = `已删除记忆：[${removed.kind}] ${removed.text}`
+      } else {
+        const matches = args.id?.trim()
+          ? s.matchByPrefix(args.id, workspace)
+          : args.keyword?.trim()
+            ? s.matchByKeyword(args.keyword, workspace)
+            : []
+        detail = matches.length > 1
+          ? `匹配到 ${matches.length} 条记忆，请先用 memory_list 查看并指定唯一编号`
+          : '未找到匹配的记忆'
+      }
+      return { deleted: removed !== undefined, detail }
     },
     presentCall: args => ({ card: 'generic', title: '删除项目记忆', kind: 'other', rawInput: args }),
   }))
@@ -285,8 +327,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       render: (_args, value) => [{ type: 'text', text: value.detail }],
     },
     async execute(_args, exec) {
-      const workspace = toolWorkspace(exec)
-      const sessionId: string = exec.agent!.session.id
+      const { sessionId, workspace } = toolOwner(exec)
       await inFlight.get(sessionId)
       const buffer = transcripts.get(sessionId) ?? new TranscriptBuffer()
       // 用户显式要求"记住X"（调用本工具）视为已授权：requireApproval 模式下也直接生效；
@@ -303,11 +344,15 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   }))
 
   // ── helpers ───────────────────────────────────────────────────────────
-  function toolWorkspace(exec: { agent?: { session?: { id?: string; header?: { cwd?: string; origin?: string } } } }): string | undefined {
+  function toolOwner(exec: { agent?: { session?: { id?: string; header?: { cwd?: string; origin?: string } } } }): { sessionId: string; workspace: string | undefined } {
     const session = exec.agent?.session
     if (!session?.id) throw new Error('memory tools require an owning agent session')
     if (session.header?.origin === 'subagent') throw new Error('memory tools are unavailable to subagents')
-    return normalizeWorkspace(session.header?.cwd)
+    return { sessionId: session.id, workspace: normalizeWorkspace(session.header?.cwd) }
+  }
+
+  function toolWorkspace(exec: { agent?: { session?: { id?: string; header?: { cwd?: string; origin?: string } } } }): string | undefined {
+    return toolOwner(exec).workspace
   }
 
   function bufferFor(sessionId: string): TranscriptBuffer {
@@ -344,15 +389,24 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   }
 
   async function extractAndStore(trigger: string, sessionId: string, transcript: string, workspace?: string, forceApproved = false): Promise<SettleResult> {
+    if (!transcript.trim()) {
+      return { newRows: 0, reinforced: 0, error: 'transcript is empty (no buffered user/assistant text)' }
+    }
     try {
       await ready
-      if (!transcript.trim()) throw new Error('transcript is empty (no buffered user/assistant text)')
       debugLog(`settle(${trigger}): transcript ${transcript.length} chars`)
       const ws = normalizeWorkspace(workspace)
+      const transcriptTerms = tokenize(transcript)
       const existing: ExistingMemory[] = requireStore().all()
         .filter(m => m.workspace === ws && !m.supersededAt)
+        .map(m => ({ record: m, hits: overlap(m.text, transcriptTerms) }))
+        .sort((a, b) =>
+          (b.record.pinned ? 1 : 0) - (a.record.pinned ? 1 : 0)
+          || (b.hits > 0 ? 1 : 0) - (a.hits > 0 ? 1 : 0)
+          || b.hits - a.hits
+          || b.record.createdAt.localeCompare(a.record.createdAt))
         .slice(0, 50)
-        .map(m => ({ id: m.id, text: m.text }))
+        .map(({ record }) => ({ id: record.id, text: record.text }))
       const extracted = await extractMemories(ctx, config, sessionId, transcript, existing)
       debugLog(`settle(${trigger}): extracted ${JSON.stringify(extracted)}`)
       const store = requireStore()
@@ -395,9 +449,9 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     for (const fiber of promptFibers.values()) await fiber.dispose().catch(() => {})
     promptFibers.clear()
     await Promise.allSettled(inFlight.values())
-    const domain = await ready
+    const domain = await ready.catch(() => undefined)
     store = undefined
-    await domain.close()
+    if (domain) await domain.close()
   }, 'dsh-memory: prompt fibers')
   // Subscribe first so agents created during backfill cannot be missed. Await
   // storage and registration before the host reports this plugin as loaded.
@@ -415,8 +469,11 @@ function debugLog(line: string): void {
 
 /** Normalize a workspace path for use as a scoping key. */
 function normalizeWorkspace(cwd?: string): string | undefined {
-  if (!cwd) return undefined
-  return cwd.replace(/\\/g, '/').replace(/\/$/, '').toLowerCase()
+  const trimmed = cwd?.trim()
+  if (!trimmed) return undefined
+  const slash = trimmed.replace(/\\/g, '/').toLowerCase()
+  if (slash === '/' || /^[a-z]:\/$/.test(slash)) return slash
+  return slash.replace(/\/+$/, '') || '/'
 }
 
 /** Join text blocks out of an LLM message content list. */

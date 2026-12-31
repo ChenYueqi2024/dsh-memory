@@ -7,11 +7,8 @@
 import { createUserMessage, BlockAssembler } from '@deepseek-ai/dsh-llm'
 import type { GenerateOptions } from '@deepseek-ai/dsh-llm'
 import type { Context } from '@deepseek-ai/cordis'
-import type { MemoryCandidate } from './store.ts'
 import type { Config } from './index.ts'
-import { parseExtraction, type ExtractionOutput } from './parse.ts'
-
-const KINDS = ['decision', 'convention', 'preference', 'fact'] as const
+import { parseExtractionResult, type ExtractionOutput } from './parse.ts'
 
 /** Existing memories shown to the extractor so it can reinforce instead of re-extract. */
 export interface ExistingMemory {
@@ -34,7 +31,7 @@ const EXTRACTION_SYSTEM = [
   '5. 如果本次信息推翻了某条已有记忆（约定变更、事实更新），把旧记忆编号前缀（不带 #）写入 supersede 数组，同时把新信息放进 new。仅在同主题事实确实改变时使用。',
   '6. 不要沉淀关于记忆系统本身或本次对话的元评论（如"这条记忆值得保存""记忆库中没有……"）。',
   '7. 输出 JSON 对象：{"new":[{"kind":"decision","text":"..."}],"reinforce":["ab12cd34"],"supersede":[]}，三个字段都可省或为空。没有任何值得记的就输出 {"new":[]}。',
-  '8. 只输出 JSON，不要输出数组以外的任何其他文字。',
+  '8. 只输出 JSON 对象，不要输出 JSON 以外的任何其他文字。',
 ].join('\n')
 
 /** Rolling transcript for one session, capped to protect the extraction call. */
@@ -136,7 +133,11 @@ export async function extractMemories(
       .filter((block: any) => block.type === 'text')
       .map((block: any) => block.text)
       .join(' ')
-    return parseExtraction(text)
+    const result = parseExtractionResult(text)
+    if (!result.parsed) {
+      throw new Error('extraction llm returned non-JSON output')
+    }
+    return result.output
   } finally {
     clearTimeout(timer)
   }

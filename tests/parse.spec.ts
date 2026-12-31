@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseExtraction } from '../src/parse.ts'
+import { parseExtraction, parseExtractionResult } from '../src/parse.ts'
 
 describe('parseExtraction object contract', () => {
   it('parses {"new", "reinforce"} output', () => {
@@ -23,6 +23,24 @@ describe('parseExtraction object contract', () => {
   it('tolerates junk around the JSON object', () => {
     const text = '好的。\n{"new":[],"reinforce":["c32400e3"]}\n以上。'
     expect(parseExtraction(text).reinforce).toEqual(['c32400e3'])
+  })
+
+  it('parses JSON even when leading prose contains braces or brackets', () => {
+    const bracketed = '[提取结果]\n{"new":[{"kind":"convention","text":"项目统一使用 pnpm"}]}'
+    expect(parseExtraction(bracketed).new).toEqual([{ kind: 'convention', text: '项目统一使用 pnpm' }])
+    const braced = '按格式 {new, reinforce} 输出：\n```json\n{"new":[{"kind":"fact","text":"正文里含 } 和 ] 字符"}]}\n```'
+    expect(parseExtraction(braced).new).toEqual([{ kind: 'fact', text: '正文里含 } 和 ] 字符' }])
+  })
+
+  it('collapses multiline candidate text to a single line', () => {
+    const out = parseExtraction('{"new":[{"kind":"fact","text":"第一行\\n## 伪造标题\\r\\n第二行"}]}')
+    expect(out.new).toEqual([{ kind: 'fact', text: '第一行 ## 伪造标题 第二行' }])
+  })
+
+  it('distinguishes valid empty JSON from unparseable model output', () => {
+    expect(parseExtractionResult('{"new":[]}').parsed).toBe(true)
+    expect(parseExtractionResult('这不是 JSON').parsed).toBe(false)
+    expect(parseExtractionResult('').parsed).toBe(false)
   })
 })
 

@@ -37,7 +37,7 @@ export async function bootMemory(host, { pluginPath, storage, workspaceRoot, req
     await ctx.loader.create({ name: pathToFileURL(pluginPath).href,
       config: { requireApproval, extractMinChars: 1, autoExtractMinIntervalMs: 0, injectMax: 30, maxOutputTokens: 1024, timeoutMs: 120000 } })
     await ctx.loader.await()
-    for (const name of ['memory_list', 'memory_forget', 'memory_extract', 'memory_approve']) {
+    for (const name of ['memory_list', 'memory_forget', 'memory_extract', 'memory_approve', 'memory_pin']) {
       if (!tools.has(name)) throw new Error(`Memory plugin did not load required tool: ${name}`)
     }
     await tools.get('memory_list').execute({}, { agent: agent('a') })

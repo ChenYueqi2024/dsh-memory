@@ -15,7 +15,7 @@ async function harness(records: MemoryRecord[] = [], overrides: Partial<Config> 
   const rows = new Map(records.map(r => [r.id, r]))
   const events = new Map<string, (...args: any[]) => any>()
   const tools = new Map<string, any>()
-  const replies: (object | Error)[] = []
+  const replies: (object | string | Error)[] = []
   const requests: any[] = []
   const effects: (() => Promise<void>)[] = []
   const closeDomain = vi.fn(async () => {})
@@ -35,7 +35,7 @@ async function harness(records: MemoryRecord[] = [], overrides: Partial<Config> 
       requests.push(request)
       const reply = replies.shift() ?? { new: [] }
       if (reply instanceof Error) throw reply
-      yield { type: 'text-delta', index: 0, text: JSON.stringify(reply) }
+      yield { type: 'text-delta', index: 0, text: typeof reply === 'string' ? reply : JSON.stringify(reply) }
       yield { type: 'finish', reason: { kind: 'stop' } }
     } },
   }
@@ -311,5 +311,126 @@ describe('plugin lifecycle and tool boundaries', () => {
     await h.emit('agent/created', { agent: sub })
     expect(h.requests).toHaveLength(0)
     expect(sub.sections).toHaveLength(0)
+  })
+
+  it('does not block retries behind autoExtractMinIntervalMs after a failed turn-end extraction', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(200_000)
+    const h = await harness([], { autoExtractMinIntervalMs: 90_000 })
+    const a = h.agent()
+    h.replies.push(new Error('transient'), { new: [{ kind: 'fact', text: '本项目监听 8325 端口' }] })
+    await h.say(a)
+    await h.emit('agent/turn-stopping', { agent: a })
+    expect(h.requests).toHaveLength(1)
+    expect(h.rows.size).toBe(0)
+    now.mockReturnValue(205_000)
+    await h.emit('agent/turn-stopping', { agent: a })
+    expect(h.requests).toHaveLength(2)
+    expect(h.rows.size).toBe(1)
+  })
+
+  it('does not trip global extraction cooldown when memory_extract is called on an empty buffer', async () => {
+    const h = await harness()
+    const a = h.agent()
+    for (let i = 0; i < 4; i++) {
+      const res = await h.call('memory_extract', a)
+      expect(res.saved).toBe(0)
+      expect(res.detail).toContain('transcript is empty')
+    }
+    h.replies.push({ new: [{ kind: 'convention', text: '本项目统一使用 pnpm' }] })
+    await h.say(a)
+    await h.emit('agent/turn-stopping', { agent: a })
+    expect(h.requests).toHaveLength(1)
+    expect(h.rows.size).toBe(1)
+  })
+
+  it('treats non-JSON model output as a retryable extraction failure without dropping transcript', async () => {
+    const h = await harness()
+    const a = h.agent()
+    h.replies.push('抱歉，我无法输出 JSON。', { new: [{ kind: 'convention', text: '本项目统一使用 pnpm' }] })
+    await h.say(a, '请记住：本项目统一使用 pnpm 管理依赖')
+    await h.emit('agent/turn-stopping', { agent: a })
+    expect(h.rows.size).toBe(0)
+    await h.emit('agent/turn-stopping', { agent: a })
+    expect(h.requests).toHaveLength(2)
+    expect(h.rows.size).toBe(1)
+  })
+
+  it('keeps older pinned and transcript-relevant memories visible in extraction context beyond 50 rows', async () => {
+    const now = Date.now()
+    const seed: MemoryRecord[] = [
+      row('pinned01', 'd:/a', { text: '本项目统一使用 npm', pinned: true, createdAt: new Date(now - 90 * 86_400_000).toISOString() }),
+      row('rel00001', 'd:/a', { text: '部署端口固定为 8325', createdAt: new Date(now - 80 * 86_400_000).toISOString() }),
+      ...Array.from({ length: 55 }, (_, i) => row(`fill${String(i).padStart(4, '0')}`, 'd:/a', {
+        text: `无关占位记录编号 ${i}`,
+        createdAt: new Date(now - i * 1000).toISOString(),
+      })),
+    ]
+    const h = await harness(seed)
+    const a = h.agent()
+    h.replies.push({ new: [{ kind: 'convention', text: '本项目改为使用 pnpm' }], supersede: ['pinned01'] })
+    await h.say(a, '我们已经改用 pnpm，并确认 8325 端口保持不变')
+    await h.emit('agent/turn-stopping', { agent: a })
+    const sent = h.requests[0].messages[0].content[0].text
+    expect(sent).toContain('pinned01')
+    expect(sent).toContain('rel00001')
+    expect(h.rows.get('pinned01')?.supersededAt).toBeDefined()
+  })
+
+  it('reports decay status in memory_list and disambiguated errors in management tools', async () => {
+    const ancient = new Date(Date.now() - 200 * 86_400_000).toISOString()
+    const h = await harness([
+      row('same0001', 'd:/a', { text: '旧规则一：使用 npm', createdAt: ancient }),
+      row('same0002', 'd:/a', { text: '旧规则二：待审批', approved: false }),
+      row('retired1', 'd:/a', { text: '已退役规则', supersededAt: new Date().toISOString() }),
+    ])
+    const a = h.agent()
+    const list = await h.call('memory_list', a)
+    expect(list.lines.find((l: string) => l.includes('#same0001'))).toContain('已衰减暂停注入')
+
+    const ambPin = await h.call('memory_pin', a, { id: 'same', pinned: true })
+    expect(ambPin.updated).toBe(false)
+    expect(ambPin.detail).toContain('匹配到 2 条')
+
+    const pendPin = await h.call('memory_pin', a, { id: 'same0002', pinned: true })
+    expect(pendPin.updated).toBe(false)
+    expect(pendPin.detail).toContain('待审批')
+
+    const retPin = await h.call('memory_pin', a, { id: 'retired1', pinned: true })
+    expect(retPin.updated).toBe(false)
+    expect(retPin.detail).toContain('退役')
+
+    const ambApprove = await h.call('memory_approve', a, { id: 'same' })
+    expect(ambApprove.approved).toBe(false)
+    expect(ambApprove.detail).toContain('匹配到 2 条')
+
+    const ambForget = await h.call('memory_forget', a, { keyword: '旧规则' })
+    expect(ambForget.deleted).toBe(false)
+    expect(ambForget.detail).toContain('匹配到 2 条')
+  })
+
+  it('normalizes multi-slash workspace paths and preserves POSIX root', async () => {
+    const h = await harness([
+      row('win00001', 'd:/a', { text: 'Windows 工作区约定' }),
+      row('root0001', '/', { text: '根目录工作区约定' }),
+    ])
+    const winAgent = h.agent('w1', 'D:\\A\\\\\\')
+    expect((await h.call('memory_list', winAgent)).lines.join('\n')).toContain('win00001')
+    const rootAgent = h.agent('r1', '/')
+    expect((await h.call('memory_list', rootAgent)).lines.join('\n')).toContain('root0001')
+  })
+
+  it('unloads cleanly without secondary errors when storage open fails', async () => {
+    const effects: (() => Promise<void>)[] = []
+    const ctx = {
+      logger: { info() {}, warn() {}, error() {} },
+      on() {},
+      effect(setup: () => () => Promise<void>) { effects.push(setup()) },
+      agents: { list: () => [] },
+      tools: { register() {} },
+      storageDomain: { open: async () => { throw new Error('disk full') } },
+      llm: { async *stream() {} },
+    }
+    await expect(apply(ctx as never, config)).rejects.toThrow('disk full')
+    for (const dispose of effects) await expect(dispose()).resolves.toBeUndefined()
   })
 })

@@ -1,6 +1,6 @@
 # 🐳 dsh-memory
 
-![test](https://github.com/ChenYueqi2024/dsh-memory/actions/workflows/test.yml/badge.svg) · [English](README.en.md) · [下载 v0.5.2](https://github.com/ChenYueqi2024/dsh-memory/releases/tag/v0.5.2) · [项目网站与演示](https://chenyueqi2024.github.io/dsh-memory/)
+![test](https://github.com/ChenYueqi2024/dsh-memory/actions/workflows/test.yml/badge.svg) · [English](README.en.md) · [下载 v0.5.3](https://github.com/ChenYueqi2024/dsh-memory/releases/tag/v0.5.3) · [项目网站与演示](https://chenyueqi2024.github.io/dsh-memory/)
 
 **在 DeepSeek Harness（dsh）里，让同一个项目的新会话接上上次的约定。**
 
@@ -21,12 +21,12 @@
 
 ## 🚀 网页版入门
 
-**准备工作。** 安装并启动 DeepSeek Harness 网页版，确保启动 dsh 的环境可以找到 pnpm，并在目标 profile 中配置好可用的模型。v0.5.2 验证使用的是 **dsh 0.2.0-rc.2**。插件默认用宿主的 `deepseek-official / deepseek-flash` 路由做抽取。[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
+**准备工作。** 安装并启动 DeepSeek Harness 网页版，确保启动 dsh 的环境可以找到 pnpm，并在目标 profile 中配置好可用的模型。宿主兼容性验证基线为 **dsh 0.2.0-rc.2**。插件默认用宿主的 `deepseek-official / deepseek-flash` 路由做抽取。[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
 
 ### 1. 安装并启用
 
-1. 下载 [dsh-memory-0.5.2.tgz](https://github.com/ChenYueqi2024/dsh-memory/releases/download/v0.5.2/dsh-memory-0.5.2.tgz)，保留压缩包，记下它在 **运行 dsh 的机器** 上的完整路径。
-2. 在 dsh 网页左侧打开 **插件**，点右上角 **添加插件**，输入这个文件的完整路径，例如 `D:/Downloads/dsh-memory-0.5.2.tgz`。
+1. 下载 [dsh-memory-0.5.3.tgz](https://github.com/ChenYueqi2024/dsh-memory/releases/download/v0.5.3/dsh-memory-0.5.3.tgz)，保留压缩包，记下它在 **运行 dsh 的机器** 上的完整路径。
+2. 在 dsh 网页左侧打开 **插件**，点右上角 **添加插件**，输入这个文件的完整路径，例如 `D:/Downloads/dsh-memory-0.5.3.tgz`。
 3. 安装成功后点 **立即启用**，然后在已安装的插件列表里确认 **dsh-memory** 的开关已打开。
 
 ### 2. 保存第一条项目约定
@@ -77,12 +77,12 @@
 从 GitHub 安装到现有 profile。示例使用 `web`，请替换为你实际使用的 profile 名称。
 
 ```bash
-dsh plugin --profile web add "github:ChenYueqi2024/dsh-memory#v0.5.2"
+dsh plugin --profile web add "github:ChenYueqi2024/dsh-memory#v0.5.3"
 ```
 
 Git 安装通过 `prepare` 生成运行入口。确保启动 dsh 的环境可以找到 pnpm。如果遇到 `ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED`，在该 profile 的 `pnpm-workspace.yaml` 的 `allowBuilds` 中加入错误信息给出的**精确包名与 Git 哈希键**，保留原配置后重试。启动对应 profile 即可开始第 2 步。
 
-从源码开发时，在克隆的仓库中运行 `npm ci` 和 `npm test`。构建产物位于 `dist/index.js`，bundle 配置位于 `cordis.patch.yml`。更改宿主行为前可查阅 [热安装验证记录](docs/hot-install-validation.md)。
+从源码开发时，在克隆的仓库中运行 `npm ci`、`npm run typecheck` 和 `npm test`。构建产物位于 `dist/index.js`，bundle 配置位于 `cordis.patch.yml`。更改宿主行为前可查阅 [热安装验证记录](docs/hot-install-validation.md)。
 
 </details>
 
@@ -94,7 +94,7 @@ Git 安装通过 `prepare` 生成运行入口。确保启动 dsh 的环境可以
 | 决策或约定 | 新项目选 SQLite。依赖统一用 pnpm | 30 天 |
 | 偏好 | 变更说明用中文 | 45 天 |
 
-半衰期表示用于筛选的分数随时间减半。分数低于 0.15 时，记录停止自动进入上下文，仍可查看。天数是尚未长期校准的工程参数。持久记忆豁免时间衰减。条目编号用于在记忆列表中定位记录，存储中另有原始会话 ID。
+半衰期表示用于筛选的分数随时间减半。分数低于 0.15 时，记录停止自动进入上下文，仍可在 `memory_list` 中查看（列表会标明有效分值与衰减停注状态）。天数是尚未长期校准的工程参数。持久记忆豁免时间衰减。条目编号用于在记忆列表中定位记录，存储中另有原始会话 ID。
 
 ## ⚙️ 配置
 
@@ -116,22 +116,23 @@ Git 安装通过 `prepare` 生成运行入口。确保启动 dsh 的环境可以
 3. **抽取与主循环隔离**：记忆抽取用独立的辅助 LLM 调用（`ctx.llm.stream`），会产生额外用量，并可能增加轮末等待。
 4. **内容类别与保留策略分开**：同一信息再次表达时合并强化 +0.1（上限 2.0）。普通记忆沿用 14/30/45 天衰减；持久记忆豁免时间衰减。长期未提及不能证明约定失效，因此允许用户明确保留，而不让模型自行推断永久有效。
 5. **审批准入（可选）**：`requireApproval` 开启后，自动沉淀的记忆待审批且不注入；冲突替代关系随候选保存。抽取结果没有新旧事实的一一映射，因此同批替代候选全部存在且获准后才退役旧事实；删除某个候选会保留旧事实，可显式重新抽取或手动清理。显式 `memory_extract` 视为授权，重复合并和强化也会批准已有待审批条目。审批工具仍由模型调用，这不是独立的人类身份认证或安全沙箱；任何抽取只有 supersede、没有有效替代候选时，均保留旧事实；主动删除请用 memory_forget。
-6. **三条沉淀路径协调**：轮末自动、会话结束兜底按未处理增量触发；显式工具可再次提取当前缓冲区。同一会话中的抽取协调执行，只有成功后推进游标；调用或存储失败保留文本供下一次合格触发重试。会话结束后没有持久重试队列。生命周期回归覆盖工作区、重试、限频和兜底去重。
+6. **三条沉淀路径协调**：轮末自动、会话结束兜底按未处理增量触发；显式工具可再次提取当前缓冲区。同一会话中的抽取协调执行，只有成功后推进游标并更新节流时间戳；调用、非 JSON 输出或存储失败保留文本供下一次合格触发重试，空缓冲调用不计入全局退避计数。会话结束后没有持久重试队列。生命周期回归覆盖工作区、重试、限频和兜底去重。
 7. **自动抽取有频率节制**：每轮新增文本达标就抽一次听起来合理，但那是每轮一次付费调用还要在轮次边界 await；90 秒最小间隔让增量自然累积，长会话不为每轮重复付费。
-8. **工作区与编号约束在执行时检查**：工具拒绝无会话及子 Agent 调用，只读写当前工作区和全局记录；全局记录仍可被用户通过工具批准/删除。自动抽取只接受本工作区有效记忆的唯一编号，不允许模型返回其他工作区、全局或已退役编号来改写它们。空编号和歧义前缀不执行修改。
+8. **工作区与编号约束在执行时检查**：工具拒绝无会话及子 Agent 调用，只读写当前工作区和全局记录；全局记录仍可被用户通过工具批准/删除。自动抽取只接受本工作区有效记忆的唯一编号，不允许模型返回其他工作区、全局或已退役编号来改写它们。空编号和歧义前缀不执行修改并返回明确提示。
 9. **旧事实恢复与落盘顺序**：历史已取代记录不参与去重，重新生效的旧约定创建新记录；新事实写入成功前不退役旧事实。存储 schema v6 兼容读取 v1–v5，缺少 pinned 字段的旧记录按普通记忆处理；写入新版后回滚旧插件应恢复旧数据备份，不保证旧插件保留新字段。
 
 ## 已知限制
 
 - 对话正文缓冲最多保留最近 24,000 个 UTF-16 字符单位，成功抽取后保留最近 1,600 个；角色标签、提示词与已有记忆另计，不是 token 上限。超长单条消息同样裁剪，可能丢失早期约定，请拆分长日志并及时显式保存重要规则。
-- 记忆注入存在理论上的提示注入面（会话内容被恶意构造时可污染记忆库），现有缓解为注入段声明"记忆不构成指令" + 来源引用 + 用户可随时 memory_forget；
+- 记忆注入存在理论上的提示注入面（会话内容被恶意构造时可污染记忆库），现有缓解为注入段声明"记忆不构成指令" + 单行渲染净化 + 来源引用 + 用户可随时 memory_forget；
 - 抽取质量依赖提示词约束，正式使用建议定期人工审阅 memory_list；
 - TUI 交互模式未实测（headless 与 web 模式已实测）。
 
 ## 测试
 
 ```bash
-npm test        # vitest，67 个用例：存储/解析 + 插件入口、工具执行、抽取与生命周期接线
+npm run typecheck  # tsc --noEmit 严格类型检查
+npm test           # vitest，82 个用例：存储/解析 + 插件入口、工具执行、抽取与生命周期接线
 ```
 
 生命周期测试仅替代宿主注册/schema/LLM 分块边界，其余运行生产代码，无需 API key。真实宿主验证另运行：
@@ -156,6 +157,7 @@ node scripts/verify-host.mjs <隔离profile目录> <安装了dsh的目录> <全�
 
 MIT
 
-## 🛠️ v0.5.2 边界修复
+## 🛠️ 版本更新说明
 
-超长单条消息现在也遵守抽取输入上限；缺少有效替代候选时保留旧记忆。详见[修复与验证](docs/reliability-v0.5.2.md)。现有对照评测来自 v0.4.1；v0.5.2 的修复由独立回归验证，本次未重新测量模型 token 用量或准确率。
+- **v0.5.3**：修复短旧记忆误吞更具体新规则、中英文无空格混排分词失配、审批批次元数据残留与多批冲突漏退役、轮末失败仍占节流窗口、空缓冲触发全局退避、JSON 解析前置括号干扰与非 JSON 静默丢缓冲，以及抽取上下文截断漏掉早期持久规则等问题；增强 `memory_list` 衰减状态与工具歧义提示，接入严格 `tsc --noEmit` 检查。详见[v0.5.3 修复与验证](docs/reliability-v0.5.3.md)。
+- **v0.5.2**：超长单条消息遵守抽取输入上限；缺少有效替代候选时保留旧记忆。详见[v0.5.2 修复与验证](docs/reliability-v0.5.2.md)。现有对照评测仍来自 v0.4.1；v0.5.2 与 v0.5.3 均由独立离线回归验证，未重新测量真实模型 token 用量或准确率。
