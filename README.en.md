@@ -41,6 +41,23 @@ Failed extraction preserves the transcript cursor and does not consume the per-s
 
 Conflict outputs do not pair each new fact with an old row, so retirement waits for every replacement in the batch to remain present and approved. Deleting one candidate keeps the old facts active; explicitly re-extract or clean them up when appropriate.
 
+## 🧠 How memories are retained
+
+Memories are grouped into four categories, each with its own **initial score** and **half-life** reflecting how quickly that kind of information tends to go stale:
+
+| Category | Example | Initial score | Ordinary half-life | Fade-out without reinforcement |
+|---|---|---:|---:|---:|
+| Fact | Local service listens on port 8325 | 1.1 | 14 days | ~40 days |
+| Decision | Use SQLite for the new project | 1.4 | 30 days | ~97 days |
+| Convention | Use pnpm for dependencies | 1.3 | 30 days | ~94 days |
+| Preference | Write change notes in Chinese | 1.2 | 45 days | 135 days |
+
+- **Time decay and injection floor**: An ordinary memory's effective score halves every half-life. For example, a fact starting at 1.1 decays to 0.55 after 14 days and drops below **0.15** after about 40 days. Once below 0.15, it stops being injected into new sessions automatically, but stays stored and visible in `memory_list` (with its effective score and paused-injection status).
+- **Reinforcement refreshes freshness**: Scores are capped at **2.0**. Re-extracting and deduplicating the same information adds **+0.1** and resets its age; semantic reinforcement adds **+0.15** and resets its age, so frequently reaffirmed conventions stay active.
+- **Injection hit bonus**: Whenever a memory is injected into a prompt, its score receives **+0.02** (debounced once per 60 seconds) without resetting its creation timestamp, preventing passive prompt appearances from keeping stale memories alive forever.
+- **Persistent retention**: Approved, active memories marked with `memory_pin` are exempt from time decay and keep their current score; unpinning resumes decay from the original timestamp, which may immediately exclude old entries.
+- **Conflict retirement & provenance**: When a newer rule supersedes an older one, the stale row is marked superseded, lowered to at most 0.1, and excluded from injection while kept for audit. Entry IDs identify rows in `memory_list`, while the stored record also retains its original session ID. These scores, half-lives, and thresholds are engineering heuristics rather than long-term calibrated optima.
+
 ## Controlled evaluation
 
 The [evaluation protocol](evaluation/README.md) compares no persistence, a frozen curated AGENTS.md, and dsh-memory on 20 shared cases, with four separate approval/deletion diagnostics. Run `npm run test:eval` for offline evaluator checks and `node evaluation/run.mjs --mode plan` for the request budget.
